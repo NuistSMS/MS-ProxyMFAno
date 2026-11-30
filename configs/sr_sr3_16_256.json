@@ -1,0 +1,126 @@
+{
+    "name": "MS-ProxyMFAno",
+    "phase": "train", // train or val
+    "gpu_ids": [
+        0
+    ],
+
+    "path": { //set the path
+        "log": "/mnt/e/MsProxyAno/outputs/ProxyMF_By_Cross_Proxy/proxymf_normal_order/log",
+    "tb_logger": "/mnt/e/MsProxyAno/outputs/ProxyMF_By_Cross_Proxy/proxymf_normal_order/tb_logger",
+    "results": "/mnt/e/MsProxyAno/outputs/ProxyMF_By_Cross_Proxy/proxymf_normal_order/results",
+    "checkpoint": "/mnt/e/MsProxyAno/outputs/ProxyMF_By_Cross_Proxy/proxymf_normal_order/checkpoint",
+    "process": "/mnt/e/MsProxyAno/outputs/ProxyMF_By_Cross_Proxy/proxymf_normal_order/process"
+    //"resume_state": "/mnt/e/MsProxyAno/outputs/ProxyMF_By_Cross_Proxy/proxymf_normal_order/checkpoint/I550000_E1642"
+    },
+    
+    "datasets": {
+        "train": {
+			 "lr1_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/Proxy/OCT5K_train/Cross_Proxy_at_10_scale/NORMAL",
+            "lr2_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/Proxy/OCT5K_train/Cross_Proxy_at_10_scale/NORMAL",
+            "hr_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/Proxy/OCT5K_train/NORMAL",
+            "resize": 256,
+            "batch_size": 8,
+            "num_workers": 8,
+            "shuffle": true,
+            "data_len": -1,
+            "pin_memory": true,
+            "drop_last": true,
+            "min_max": [-1, 1],
+            "hflip_p": 0.5,
+            "rotate_deg": 60.0
+        },
+        "val": {
+            "lr1_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/Proxy/OCT5K_val/Cross_Proxy_at_10_scale/NORMAL",
+            "lr2_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/Proxy/OCT5K_val/Cross_Proxy_at_10_scale/NORMAL",
+            "hr_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/Proxy/OCT5K_val/NORMAL",
+            "resize": 256,
+            "batch_size": 1,
+            "num_workers": 4,
+            "shuffle": false,
+            "data_len": -1,
+            "pin_memory": true,
+            "drop_last": false,
+            "min_max": [-1, 1]
+        },
+        "inference": {
+            "lr1_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/amd_dataset_roi_256/platform_Optovue_OCTA500/superpixel_mean_Optovue_amd/region_7",
+            "lr2_dir": "/mnt/d/Oct_dataset/0_Data For Proxy/oct data/amd_dataset_roi_256/platform_Optovue_OCTA500/superpixel_mean_Optovue_amd/region_10",
+            "resize": 256,
+            "batch_size": 1,
+            "num_workers": 4,
+            "shuffle": false,
+            "data_len": -1,
+            "pin_memory": true,
+            "drop_last": false,
+            "min_max": [-1, 1]
+        }
+    },
+    "model": {
+        "which_model_G": "proxymf", // ProxyMF: conditional Pixel MeanFlow with an SR3 U-Net
+        "finetune_norm": false,
+        "unet": {
+            "in_channel": 3,
+            "out_channel": 1,
+            "inner_channel": 32,
+            "channel_multiplier": [
+                1,
+                2,
+                4,
+                8,
+                8
+            ],
+            "attn_res": [
+                16
+            ],
+            "res_blocks": 2,
+            "dropout": 0.2
+        },
+        "meanflow": {
+            "P_mean": 0.8,
+            "P_std": 0.8,
+            "noise_scale": 1.0,
+            "data_proportion": 0.5,
+            "norm_p": 1.0,
+            "norm_eps": 0.01,
+            "t_eps": 0.05
+        },
+        "beta_schedule": { // Used by DDPM; Pixel MeanFlow uses one network evaluation
+            "train": {
+                "schedule": "linear",
+                "n_timestep": 2000,
+                "linear_start": 1e-6,
+                "linear_end": 1e-2
+            },
+            "val": {
+                "schedule": "linear",
+                "n_timestep": 2000,
+                "linear_start": 1e-6,
+                "linear_end": 1e-2
+            }
+        },
+        "diffusion": {
+            "image_size": 256,
+            "channels": 1, //sample channel
+            "conditional": true // unconditional generation or unconditional generation(super_resolution)
+        }
+    },
+    "train": {
+        "n_iter": 1e6,
+        "val_freq": 1e4,
+        "save_checkpoint_freq": 1e4,
+        "print_freq": 200,
+        "optimizer": {
+            "type": "adam",
+            "lr": 1e-4
+        },
+        "ema_scheduler": { // not used now
+            "step_start_ema": 5000,
+            "update_ema_every": 1,
+            "ema_decay": 0.9999
+        }
+    },
+    "wandb": {
+        "project": "MS-ProxyMFAno"
+    }
+}
